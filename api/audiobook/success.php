@@ -43,7 +43,7 @@ SCRIPT;
   <h1>Thank you</h1>
   <p>Your payment was verified. Download your audiobook within 48 hours:</p>
   <p><a href="{$safeUrl}">Download Psychical Excursion — First Edition Audiobook (ZIP)</a></p>
-  <p>If the link expires or delivery fails, keep your Stripe payment receipt. A public support channel will be published on the audiobook page before launch.</p>
+  <p>If the link expires or delivery fails, email <a href="mailto:support@psychicalexcursion.com">support@psychicalexcursion.com</a> with your Stripe receipt.</p>
   <p><a href="/audiobook/">Back to audiobook page</a></p>
 </body>
 </html>
