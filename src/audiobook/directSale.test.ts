@@ -115,15 +115,13 @@ describe("PEX-DIRECT-SALE-001 implementation guards", () => {
     expect(eventsSource).not.toMatch(/session_id|customer|email|payment/i);
   });
 
-  it("omits unverified support email and refund placeholder from buyer-facing copy", () => {
-    const storefrontBlob = [
-      readFileSync(path.join(process.cwd(), "src", "content", "audiobookDirectSale.ts"), "utf8"),
-      readDeployPhp("success.php"),
-      readDeployPhp("checkout.php"),
-      readDeployPhp("download.php"),
-    ].join("\n");
-    expect(storefrontBlob).not.toMatch(/support@psychicalexcursion\.com/);
-    expect(AUDIOBOOK_BUYER_SUPPORT_LINES.join(" ")).not.toMatch(/Refund policy: contact/);
+  it("publishes founder-approved delivery, support, and refund copy", () => {
+    const joined = AUDIOBOOK_BUYER_SUPPORT_LINES.join(" ");
+    expect(joined).toMatch(/support@psychicalexcursion\.com/);
+    expect(joined).toMatch(/48 hours/);
+    expect(joined).toMatch(/Chapter 1 sample/);
+    const successPhp = readDeployPhp("success.php");
+    expect(successPhp).toMatch(/support@psychicalexcursion\.com/);
   });
 
   it("blocks direct web access to private storage and allowlists only audiobook runtime PHP", () => {

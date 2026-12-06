@@ -33,10 +33,11 @@ export const AUDIOBOOK_FOUNDER_NOTE_PARAGRAPHS: readonly string[] = [
 ];
 
 export const AUDIOBOOK_BUYER_SUPPORT_LINES: readonly string[] = [
-  "Digital audiobook download (ZIP with MP3 tracks).",
+  "Digital audiobook download (ZIP with 24 MP3 tracks: opening intro and Chapters 01–23).",
   "After successful payment, your download link appears on the confirmation page.",
-  "Download links are time-limited. Keep your Stripe payment receipt.",
-  "Refund and customer-support details will be published here before the offer goes live.",
+  "Download links are valid for 48 hours. Save the ZIP and keep your Stripe payment receipt.",
+  "Delivery help: email support@psychicalexcursion.com with your receipt if the link expires or the file will not open.",
+  "Refunds: if the ZIP is corrupt or cannot be downloaded after you contact us, we will replace the file or refund the purchase. AI narration preference is not grounds for a refund after you have heard the free Chapter 1 sample.",
 ];
 
 /** Operator contract when the Chapter 1 MP3 is not committed (large binary). */
