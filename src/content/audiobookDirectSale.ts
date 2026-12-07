@@ -1,10 +1,6 @@
-/** Founder-approved direct-sale audiobook constants (PEX-DIRECT-SALE-001). */
+/** Audiobook release constants (free download + optional tip via Hoopsnake Designs Stripe). */
 
 export const AUDIOBOOK_TITLE = "Psychical Excursion — First Edition Audiobook";
-
-export const AUDIOBOOK_PRICE_USD = 11.11;
-
-export const AUDIOBOOK_PRICE_CENTS = 1111;
 
 export const AUDIOBOOK_RUNTIME_LABEL = "approximately 6½ hours";
 
@@ -14,8 +10,17 @@ export const AUDIOBOOK_PATH = "/audiobook/";
 
 export const AUDIOBOOK_SAMPLE_MP3_PATH = "/audiobook/sample/chapter-01.mp3";
 
-/** Same-origin checkout entry; server creates Stripe Checkout Session and redirects. */
-export const AUDIOBOOK_CHECKOUT_PATH = "/api/audiobook/checkout.php";
+/** Public static download of the accepted listening-edition ZIP (uploaded at deploy; not in Git). */
+export const AUDIOBOOK_DOWNLOAD_PATH =
+  "/audiobook/download/Psychical-Excursion-Audiobook-v1.zip";
+
+export const AUDIOBOOK_DOWNLOAD_FILENAME = "Psychical-Excursion-Audiobook-v1.zip";
+
+/**
+ * Hoopsnake Designs Stripe Payment Link (customer chooses one-time USD amount).
+ * Public URL only — no secret keys. Set before enabling live tips.
+ */
+export const AUDIOBOOK_TIP_PAYMENT_LINK = "";
 
 export const AUDIOBOOK_AI_NARRATION_LABEL =
   "First-edition audiobook narrated with AI — a note from Jonathan below.";
@@ -32,17 +37,22 @@ export const AUDIOBOOK_FOUNDER_NOTE_PARAGRAPHS: readonly string[] = [
   "— Jonathan Lee",
 ];
 
-export const AUDIOBOOK_BUYER_SUPPORT_LINES: readonly string[] = [
-  "Digital audiobook download (ZIP with 24 MP3 tracks: opening intro and Chapters 01–23).",
-  "After successful payment, your download link appears on the confirmation page.",
-  "Download links are valid for 48 hours. Save the ZIP and keep your Stripe payment receipt.",
-  "Delivery help: email support@psychicalexcursion.com with your receipt if the link expires or the file will not open.",
-  "Refunds: if the ZIP is corrupt or cannot be downloaded after you contact us, we will replace the file or refund the purchase. AI narration preference is not grounds for a refund after you have heard the free Chapter 1 sample.",
+export const AUDIOBOOK_THANK_YOU_LEAD = "Thanks for downloading";
+export const AUDIOBOOK_THANK_YOU_TAIL =
+  "If you’d like to support my work and help me make more audiobooks, you can leave an optional tip. Enjoy the listen!";
+
+export const AUDIOBOOK_SUPPORT_LINES: readonly string[] = [
+  "Free download: ZIP with 24 MP3 tracks (opening intro and Chapters 01–23).",
+  "No payment, account or email is required.",
+  "Optional tips support Jonathan’s work through Hoopsnake Designs (Stripe). Tips are not tax-deductible donations.",
+  "If a downloaded file will not open, email support@psychicalexcursion.com with a short description of the problem.",
 ];
 
-/** Operator contract when the Chapter 1 MP3 is not committed (large binary). */
+/** Legacy paid-checkout path — server returns HTTP 410. */
+export const AUDIOBOOK_RETIRED_CHECKOUT_PATH = "/api/audiobook/checkout.php";
+
 export const AUDIOBOOK_SAMPLE_OPERATOR_CONTRACT = {
   publicPath: AUDIOBOOK_SAMPLE_MP3_PATH,
-  sourceTrackFile: "03-PEX-AUDIO-01-what-is-a-psychical-excursion.mp3",
-  sourcePackage: "Founder-approved listening edition (PEX-DIRECT-SALE-001 / PR #96 Chapter 1 pacing)",
+  sourceTrackFile: "01-PEX-AUDIO-01-what-is-a-psychical-excursion.mp3",
+  sourcePackage: "Founder-approved listening edition (24 tracks)",
 } as const;

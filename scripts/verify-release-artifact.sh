@@ -139,6 +139,18 @@ if ! grep -q '/api/audiobook/' "$RELEASE/sw.js"; then
   exit 1
 fi
 
+if ! grep -q '/audiobook/download/' "$RELEASE/sw.js"; then
+  echo "sw.js must bypass /audiobook/download/ (full ZIP must not be service-worker cached)." >&2
+  exit 1
+fi
+
+for retired in checkout.php success.php download.php; do
+  if ! grep -q '410' "$RELEASE/api/audiobook/${retired}"; then
+    echo "api/audiobook/${retired} must return HTTP 410 (paid flow retired)." >&2
+    exit 1
+  fi
+done
+
 sitemap_count="$(grep -c '<loc>' "$RELEASE/sitemap.xml" || true)"
 if [[ "$sitemap_count" != "25" ]]; then
   echo "sitemap.xml must contain 25 canonical URLs, found ${sitemap_count}." >&2

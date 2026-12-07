@@ -67,8 +67,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Paid audiobook API must bypass the shell cache (checkout, success, download).
+  // Audiobook API (retired paid flow) and full ZIP must bypass the shell cache.
   if (url.pathname.startsWith("/api/audiobook/")) return;
+  if (url.pathname.startsWith("/audiobook/download/")) return;
 
       if (request.mode === "navigate") {
         event.respondWith(
