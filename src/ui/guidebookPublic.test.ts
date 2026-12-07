@@ -30,7 +30,11 @@ import { CHAPTER_19_HASH, CHAPTER_19_TITLE, loadGuidebookChapter19 } from "../co
 import { CHAPTER_20_HASH, CHAPTER_20_TITLE, loadGuidebookChapter20 } from "../content/guidebookChapter20.ts";
 import { CHAPTER_21_HASH, CHAPTER_21_TITLE, loadGuidebookChapter21 } from "../content/guidebookChapter21.ts";
 import { CHAPTER_22_HASH, CHAPTER_22_TITLE, loadGuidebookChapter22 } from "../content/guidebookChapter22.ts";
-import { AUDIOBOOK_PATH, AUDIOBOOK_PRICE_USD, AUDIOBOOK_TITLE } from "../content/audiobookDirectSale.ts";
+import {
+  AUDIOBOOK_DOWNLOAD_PATH,
+  AUDIOBOOK_PATH,
+  AUDIOBOOK_TITLE,
+} from "../content/audiobookDirectSale.ts";
 import { INTRODUCTION_PATH, LANDING_PATH } from "../content/guidebookCatalog.ts";
 import { NIGHTTIME_BODY_RELEASE_ID, RELAX_THE_BODY_HREF } from "../content/guidebookAnchors.ts";
 import { loadGuidebookManuscript } from "../content/guidebookManuscript.ts";
@@ -129,16 +133,18 @@ describe("guidebook public surface (PEX-GUIDEBOOK-HOME-014)", () => {
     expect(root.querySelector(".guidebook-chapter-nav")).toBeNull();
   });
 
-  it("renders the audiobook direct-sale page with sample and checkout link", async () => {
+  it("renders the free audiobook page with sample and download link", async () => {
     const root = await mount(AUDIOBOOK_PATH);
     expect(window.location.pathname).toBe(AUDIOBOOK_PATH);
     expect(root.textContent).toContain(AUDIOBOOK_TITLE);
-    expect(root.textContent).toContain(`$${AUDIOBOOK_PRICE_USD.toFixed(2)}`);
+    expect(root.textContent).toContain("Download free audiobook");
+    expect(root.textContent).not.toMatch(/\$11\.11/);
     const audio = root.querySelector("audio.audiobook-sample-player");
     expect(audio?.hasAttribute("autoplay")).toBe(false);
     expect((audio as HTMLAudioElement | null)?.src).toMatch(/chapter-01\.mp3$/);
-    const checkout = root.querySelector("#audiobook-checkout") as HTMLAnchorElement;
-    expect(checkout?.getAttribute("href")).toBe("/api/audiobook/checkout.php");
+    const download = root.querySelector("#audiobook-free-download") as HTMLAnchorElement;
+    expect(download?.getAttribute("href")).toBe(AUDIOBOOK_DOWNLOAD_PATH);
+    expect(document.querySelector("dialog.audiobook-thanks-dialog")).toBeTruthy();
     expectPublicHeader(root);
     expect(root.querySelector(".guidebook-chapter-nav")).toBeNull();
   });

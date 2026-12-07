@@ -1,4 +1,4 @@
-import { AUDIOBOOK_PATH, AUDIOBOOK_PRICE_USD, AUDIOBOOK_TITLE } from "../../content/audiobookDirectSale.ts";
+import { AUDIOBOOK_PATH, AUDIOBOOK_TITLE } from "../../content/audiobookDirectSale.ts";
 import { INTRODUCTION_PATH } from "../../content/guidebookCatalog.ts";
 import {
   LANDING_AFFIRMATION,
@@ -29,7 +29,7 @@ export function renderGuidebookLanding(main: HTMLElement): void {
     el("section", { class: "guidebook-landing-audiobook", "aria-labelledby": "landing-audiobook-heading" }, [
       el("h2", { id: "landing-audiobook-heading", class: "guidebook-landing-audiobook-title" }, ["Audiobook"]),
       el("p", { class: "guidebook-landing-audiobook-copy" }, [
-        `${AUDIOBOOK_TITLE}. $${AUDIOBOOK_PRICE_USD.toFixed(2)} · free Chapter 1 sample · direct download after purchase.`,
+        `${AUDIOBOOK_TITLE}. Free full download · free Chapter 1 sample · optional tip welcome.`,
       ]),
       el("p", { class: "guidebook-landing-audiobook-cta" }, [
         el("a", {

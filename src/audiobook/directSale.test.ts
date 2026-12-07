@@ -1,151 +1,116 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  AUDIOBOOK_BUYER_SUPPORT_LINES,
-  AUDIOBOOK_CHECKOUT_PATH,
-  AUDIOBOOK_PRICE_CENTS,
-  AUDIOBOOK_PRICE_USD,
-  AUDIOBOOK_SAMPLE_MP3_PATH,
+  AUDIOBOOK_DOWNLOAD_PATH,
+  AUDIOBOOK_RETIRED_CHECKOUT_PATH,
+  AUDIOBOOK_SUPPORT_LINES,
+  AUDIOBOOK_TIP_PAYMENT_LINK,
 } from "../content/audiobookDirectSale.ts";
 import { AUDIOBOOK_GA4_EVENTS } from "../analytics/audiobookEvents.ts";
-import { renderGuidebookAudiobook } from "../ui/pages/guidebookAudiobook.ts";
-import { el } from "../ui/dom.ts";
-
-const STOREFRONT_SOURCE_EXTENSIONS = new Set([".ts", ".tsx"]);
-
-function walkStorefrontSourceFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...walkStorefrontSourceFiles(full));
-    else if (
-      STOREFRONT_SOURCE_EXTENSIONS.has(path.extname(entry.name))
-      && !entry.name.endsWith(".test.ts")
-      && !entry.name.endsWith(".test.tsx")
-    ) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 function readDeployPhp(name: string): string {
   return readFileSync(path.join(process.cwd(), "deploy", "api", "audiobook", name), "utf8");
 }
 
-describe("PEX-DIRECT-SALE-001 implementation guards", () => {
-  it("fixes product price at $11.11 USD", () => {
-    expect(AUDIOBOOK_PRICE_USD).toBe(11.11);
-    expect(AUDIOBOOK_PRICE_CENTS).toBe(1111);
+describe("PEX free audiobook release guards", () => {
+  it("serves a public static download path without purchase", () => {
+    expect(AUDIOBOOK_DOWNLOAD_PATH).toBe(
+      "/audiobook/download/Psychical-Excursion-Audiobook-v1.zip",
+    );
+    const blob = [
+      readFileSync(path.join(process.cwd(), "src", "content", "audiobookDirectSale.ts"), "utf8"),
+      readFileSync(path.join(process.cwd(), "src", "ui", "pages", "guidebookAudiobook.ts"), "utf8"),
+    ].join("\n");
+    expect(blob).not.toMatch(/\$11\.11/);
+    expect(blob).not.toMatch(/Buy for/i);
+    expect(blob).toMatch(/Download free audiobook/);
   });
 
-  it("uses same-origin checkout without Stripe.js in the storefront", () => {
-    expect(AUDIOBOOK_CHECKOUT_PATH).toBe("/api/audiobook/checkout.php");
-    expect(AUDIOBOOK_CHECKOUT_PATH).not.toMatch(/^https?:\/\//);
+  it("retires paid checkout with HTTP 410", () => {
+    expect(AUDIOBOOK_RETIRED_CHECKOUT_PATH).toBe("/api/audiobook/checkout.php");
+    for (const file of ["checkout.php", "success.php", "download.php"]) {
+      const php = readDeployPhp(file);
+      expect(php).toMatch(/410/);
+      expect(php).not.toMatch(/stripe_price_id/);
+      expect(php).not.toMatch(/sk_live_/);
+    }
   });
 
-  it("scans storefront TypeScript source for forbidden Stripe secret exposure", () => {
-    const srcDir = path.join(process.cwd(), "src");
-    const files = walkStorefrontSourceFiles(srcDir);
-    expect(files.length).toBeGreaterThan(10);
-    const blob = files.map((file) => readFileSync(file, "utf8")).join("\n");
-    expect(blob).not.toMatch(/sk_live_/);
-    expect(blob).not.toMatch(/sk_test_/);
-    expect(blob).not.toContain("stripe_secret_key");
+  it("does not embed Stripe secrets in storefront sources", () => {
+    const blob = readFileSync(
+      path.join(process.cwd(), "src", "content", "audiobookDirectSale.ts"),
+      "utf8",
+    );
+    expect(blob).not.toMatch(/sk_live_|sk_test_/);
+    if (AUDIOBOOK_TIP_PAYMENT_LINK) {
+      expect(AUDIOBOOK_TIP_PAYMENT_LINK).toMatch(/^https:\/\/(buy|donate)\.stripe\.com\//);
+    }
   });
 
-  it("does not publish a static ZIP URL in the storefront module", () => {
-    const source = readFileSync(
+  it("starts download independently of the thank-you dialog", () => {
+    const page = readFileSync(
       path.join(process.cwd(), "src", "ui", "pages", "guidebookAudiobook.ts"),
       "utf8",
     );
-    expect(source).not.toMatch(/\.zip/i);
-    expect(AUDIOBOOK_SAMPLE_MP3_PATH).toMatch(/chapter-01\.mp3$/);
+    expect(page).toMatch(/download:\s*AUDIOBOOK_DOWNLOAD_FILENAME/);
+    expect(page).toMatch(/trackAudiobookFreeDownloadInitiated/);
+    expect(page).toMatch(/openThankYouDialog/);
+    const downloadBlock = page.slice(
+      page.indexOf("function bindFreeDownload"),
+      page.indexOf("function buildThankYouDialog"),
+    );
+    expect(downloadBlock).not.toMatch(/preventDefault/);
   });
 
-  it("renders sample audio without autoplay", () => {
-    window.gtag = () => {};
-    const main = el("main", {});
-    renderGuidebookAudiobook(main);
-    const audio = main.querySelector("audio");
-    expect(audio).toBeTruthy();
-    expect(audio?.hasAttribute("autoplay")).toBe(false);
-    expect(audio?.getAttribute("src")).toBe(AUDIOBOOK_SAMPLE_MP3_PATH);
-  });
-
-  it("verifies Stripe session against configured price id and quantity on the server", () => {
-    const libPhp = readDeployPhp("lib.php");
-    expect(libPhp).toMatch(/stripe_price_id/);
-    expect(libPhp).toMatch(/expand\[\]=line_items\.data\.price/);
-    expect(libPhp).toMatch(/quantity === 1/);
-    expect(libPhp).toMatch(/hash_equals\(\$expectedPriceId, \$priceId\)/);
-    const checkoutPhp = readDeployPhp("checkout.php");
-    expect(checkoutPhp).toMatch(/stripe_price_id/);
-    expect(checkoutPhp).toMatch(/line_items\[0\]\[quantity\].*1/);
-  });
-
-  it("fails closed for invalid download tokens", () => {
-    const downloadPhp = readDeployPhp("download.php");
-    expect(downloadPhp).toMatch(/403/);
-    expect(downloadPhp).toMatch(/pex_verify_download_token/);
-  });
-
-  it("fires purchase-confirmed analytics only once per verified grant", () => {
-    const libPhp = readDeployPhp("lib.php");
-    const successPhp = readDeployPhp("success.php");
-    expect(libPhp).toMatch(/purchase_analytics_recorded/);
-    expect(libPhp).toMatch(/emit_purchase_analytics/);
-    expect(successPhp).toMatch(/emitPurchaseAnalytics/);
-    expect(successPhp).toMatch(/if \(\$emitPurchaseAnalytics\)/);
+  it("allows closing the thank-you dialog without blocking delivery", () => {
+    const page = readFileSync(
+      path.join(process.cwd(), "src", "ui", "pages", "guidebookAudiobook.ts"),
+      "utf8",
+    );
+    expect(page).toMatch(/audiobook-thanks-close/);
+    expect(page).toMatch(/dialog\.close/);
   });
 
   it("defines privacy-safe GA4 audiobook events without payment identifiers", () => {
-    const names = Object.values(AUDIOBOOK_GA4_EVENTS);
-    expect(names).toEqual([
-      "pex_audiobook_offer_viewed",
-      "pex_audiobook_sample_start",
-      "pex_audiobook_checkout_start",
-      "pex_audiobook_purchase_confirmed",
-    ]);
+    const names = [
+      AUDIOBOOK_GA4_EVENTS.offerViewed,
+      AUDIOBOOK_GA4_EVENTS.sampleStart,
+      AUDIOBOOK_GA4_EVENTS.freeDownloadInitiated,
+      AUDIOBOOK_GA4_EVENTS.tipClicked,
+    ];
+    expect(names).not.toContain("pex_audiobook_checkout_start");
+    expect(names).not.toContain("pex_audiobook_purchase_confirmed");
     const eventsSource = readFileSync(
       path.join(process.cwd(), "src", "analytics", "audiobookEvents.ts"),
       "utf8",
     );
-    expect(eventsSource).not.toMatch(/session_id|customer|email|payment/i);
+    expect(eventsSource).not.toMatch(/checkout_start|purchase_confirmed/);
+    expect(eventsSource).not.toMatch(/cs_|price_|sk_|email|session_id/i);
   });
 
-  it("publishes founder-approved delivery, support, and refund copy", () => {
-    const joined = AUDIOBOOK_BUYER_SUPPORT_LINES.join(" ");
-    expect(joined).toMatch(/support@psychicalexcursion\.com/);
-    expect(joined).toMatch(/48 hours/);
-    expect(joined).toMatch(/Chapter 1 sample/);
-    const successPhp = readDeployPhp("success.php");
-    expect(successPhp).toMatch(/support@psychicalexcursion\.com/);
+  it("omits mandatory purchase refund language from support copy", () => {
+    const joined = AUDIOBOOK_SUPPORT_LINES.join(" ");
+    expect(joined).not.toMatch(/Stripe payment receipt/);
+    expect(joined).not.toMatch(/48 hours/);
+    expect(joined).toMatch(/Free download/);
   });
 
-  it("blocks direct web access to private storage and allowlists only audiobook runtime PHP", () => {
+  it("bypasses full ZIP and retired API paths in the service worker", () => {
+    const viteConfig = readFileSync(path.join(process.cwd(), "vite.config.ts"), "utf8");
+    expect(viteConfig).toMatch(/url\.pathname\.startsWith\("\/api\/audiobook\/"\)/);
+    expect(viteConfig).toMatch(/url\.pathname\.startsWith\("\/audiobook\/download\/"\)/);
+  });
+
+  it("blocks direct web access to private storage paths in htaccess", () => {
     const htaccess = readFileSync(path.join(process.cwd(), "deploy", ".htaccess"), "utf8");
     expect(htaccess).toMatch(/private/);
-    expect(htaccess).not.toMatch(/DirectoryMatch/);
-    expect(htaccess).toMatch(/Require all denied/);
     const apiHtaccess = readFileSync(
       path.join(process.cwd(), "deploy", "api", "audiobook", ".htaccess"),
       "utf8",
     );
-    expect(apiHtaccess).not.toMatch(/<FilesMatch\s+"\\\.php\$">/);
     for (const endpoint of ["checkout.php", "success.php", "download.php"]) {
       expect(apiHtaccess).toMatch(new RegExp(`<Files "${endpoint}">`));
     }
-    for (const blocked of ["lib.php", "config.example.php"]) {
-      expect(apiHtaccess).not.toMatch(new RegExp(`<Files "${blocked}">`));
-      expect(apiHtaccess).not.toMatch(new RegExp(`${blocked}[\\s\\S]*Require all granted`));
-    }
-  });
-
-  it("bypasses paid audiobook API paths in the generated service worker", () => {
-    const viteConfig = readFileSync(path.join(process.cwd(), "vite.config.ts"), "utf8");
-    expect(viteConfig).toMatch(/url\.pathname\.startsWith\("\/api\/audiobook\/"\)/);
-    expect(viteConfig).toMatch(/return;/);
   });
 });

@@ -3,8 +3,8 @@ import type { GtagFn } from "./ga4.ts";
 export const AUDIOBOOK_GA4_EVENTS = {
   offerViewed: "pex_audiobook_offer_viewed",
   sampleStart: "pex_audiobook_sample_start",
-  checkoutStart: "pex_audiobook_checkout_start",
-  purchaseConfirmed: "pex_audiobook_purchase_confirmed",
+  freeDownloadInitiated: "pex_audiobook_free_download_initiated",
+  tipClicked: "pex_audiobook_tip_clicked",
 } as const;
 
 type AudiobookEventName = (typeof AUDIOBOOK_GA4_EVENTS)[keyof typeof AUDIOBOOK_GA4_EVENTS];
@@ -23,6 +23,10 @@ export function trackAudiobookSampleStart(): void {
   gtagEvent(AUDIOBOOK_GA4_EVENTS.sampleStart, { content_type: "audiobook_sample" });
 }
 
-export function trackAudiobookCheckoutStart(): void {
-  gtagEvent(AUDIOBOOK_GA4_EVENTS.checkoutStart, { currency: "USD" });
+export function trackAudiobookFreeDownloadInitiated(): void {
+  gtagEvent(AUDIOBOOK_GA4_EVENTS.freeDownloadInitiated, { content_type: "audiobook_zip" });
+}
+
+export function trackAudiobookTipClicked(): void {
+  gtagEvent(AUDIOBOOK_GA4_EVENTS.tipClicked, { currency: "USD" });
 }
