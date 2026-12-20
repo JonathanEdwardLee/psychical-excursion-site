@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import catalog from "../src/content/guidebookCatalog.json" with { type: "json" };
 
 const origin = catalog.origin;
 const pages = catalog.pages;
+const contentDir = path.resolve(process.cwd(), "src", "content");
 
 export function sitemapXml() {
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n  </url>`)
+    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -17,42 +18,204 @@ export function robotsTxt() {
   return `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
-function applyHead(html, page) {
-  const title = `${page.title} | Psychical Excursion`;
-  const canonical = `${origin}${page.path}`;
-  let next = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);
-  next = next.replace(
-    /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
-    `<meta name="description" content="${escapeHtml(page.description)}" />`,
-  );
-  if (!next.includes('rel="canonical"')) {
-    next = next.replace(
-      "</title>",
-      `</title>\n    <link rel="canonical" href="${canonical}" />\n    <meta name="robots" content="index,follow" />`,
-    );
-  } else {
-    next = next.replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`);
-  }
-  return next;
+export function llmsTxt() {
+  const chapterLines = pages
+    .filter((p) => p.id === "home" || p.id.startsWith("chapter"))
+    .map((p) => `- [${p.title}](${origin}${p.path}): ${p.description}`)
+    .join("\n");
+  return [
+    "# Psychical Excursion",
+    "",
+    "> A free, researched 23-chapter guidebook and local-first practice tool for dream recall, lucid dreaming, hypnagogia, meditation, and out-of-body experience research.",
+    "",
+    `- Home: ${origin}/`,
+    `- Introduction: ${origin}/psychical-excursion/`,
+    `- Audiobook: ${origin}/audiobook/`,
+    `- Sitemap: ${origin}/sitemap.xml`,
+    `- Built by: Hoopsnake Designs (https://hoopsnakedesigns.com/)`,
+    "",
+    "## Chapters",
+    chapterLines,
+    "",
+  ].join("\n");
 }
 
 function escapeHtml(value) {
-  return value
+  return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 }
 
+function markdownToSemanticHtml(md) {
+  const lines = md.replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  let para = [];
+  let listItems = [];
+
+  const flushPara = () => {
+    if (!para.length) return;
+    const text = escapeHtml(para.join(" ").trim()).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    if (text) blocks.push(`<p>${text}</p>`);
+    para = [];
+  };
+  const flushList = () => {
+    if (!listItems.length) return;
+    blocks.push(`<ul>${listItems.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>`);
+    listItems = [];
+  };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || line === "---") {
+      flushPara();
+      flushList();
+      continue;
+    }
+    if (line.startsWith("# ")) {
+      flushPara();
+      flushList();
+      blocks.push(`<h1>${escapeHtml(line.slice(2).trim())}</h1>`);
+    } else if (line.startsWith("## ")) {
+      flushPara();
+      flushList();
+      blocks.push(`<h2>${escapeHtml(line.slice(3).trim())}</h2>`);
+    } else if (line.startsWith("### ")) {
+      flushPara();
+      flushList();
+      blocks.push(`<h3>${escapeHtml(line.slice(4).trim())}</h3>`);
+    } else if (line.startsWith("- ") || line.startsWith("* ")) {
+      flushPara();
+      listItems.push(line.slice(2).trim());
+    } else {
+      flushList();
+      para.push(line);
+    }
+  }
+  flushPara();
+  flushList();
+  return blocks.join("\n");
+}
+
+function sourceMarkdownForPage(page) {
+  if (page.id === "home") {
+    const p = path.join(contentDir, "guidebookManuscript.source.md");
+    return existsSync(p) ? readFileSync(p, "utf8") : "";
+  }
+  const m = /^chapter(\d{2})$/.exec(page.id);
+  if (m) {
+    const p = path.join(contentDir, `guidebookChapter${m[1]}.source.md`);
+    return existsSync(p) ? readFileSync(p, "utf8") : "";
+  }
+  return "";
+}
+
+function buildStaticBody(page, index) {
+  const chapterPages = pages.filter((p) => p.id === "home" || p.id.startsWith("chapter"));
+  if (page.id === "landing") {
+    const toc = chapterPages
+      .map((p) => `<li><a href="${p.path}">${escapeHtml(p.title)}</a> — ${escapeHtml(p.description)}</li>`)
+      .join("\n");
+    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+  }
+  if (page.id === "audiobook") {
+    return `<main class="pex-static-prerender"><article><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><p>Listen to the free Chapter 1 audio sample or read the complete 23-chapter written guidebook free online.</p><p><a href="/psychical-excursion/">Start reading Chapter 1</a></p></article><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+  }
+  const md = sourceMarkdownForPage(page);
+  const bodyHtml = md ? markdownToSemanticHtml(md) : `<h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p>`;
+  const prev = index > 0 ? pages[index - 1] : null;
+  const next = index + 1 < pages.length ? pages[index + 1] : null;
+  const navLinks = [
+    `<a href="/">Home</a>`,
+    prev ? `<a href="${prev.path}">Previous: ${escapeHtml(prev.title)}</a>` : "",
+    next ? `<a href="${next.path}">Next: ${escapeHtml(next.title)}</a>` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return `<main class="pex-static-prerender"><article>${bodyHtml}</article><nav aria-label="Chapter navigation">${navLinks}</nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+}
+
+function buildJsonLd(page) {
+  const canonical = `${origin}${page.path}`;
+  if (page.id === "landing") {
+    return {
+      "@context": "https://schema.org",
+      "@type": "Book",
+      name: "Psychical Excursion",
+      url: canonical,
+      description: page.description,
+      inLanguage: "en",
+      isAccessibleForFree: true,
+      publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+    };
+  }
+  if (page.id === "audiobook") {
+    return {
+      "@context": "https://schema.org",
+      "@type": "Audiobook",
+      name: page.title,
+      url: canonical,
+      description: page.description,
+      inLanguage: "en",
+    };
+  }
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: page.title,
+    description: page.description,
+    mainEntityOfPage: canonical,
+    isPartOf: { "@type": "Book", name: "Psychical Excursion", url: `${origin}/` },
+    inLanguage: "en",
+  };
+}
+
+function applyHeadAndBody(html, page, index) {
+  const title = `${page.title} | Psychical Excursion`;
+  const canonical = `${origin}${page.path}`;
+  const ogType = page.id === "landing" ? "website" : "article";
+  const jsonLd = JSON.stringify(buildJsonLd(page)).replaceAll("</", "<\\/");
+  const seoTags = [
+    `    <link rel="canonical" href="${canonical}" />`,
+    `    <meta name="robots" content="index,follow" />`,
+    `    <meta property="og:type" content="${ogType}" />`,
+    `    <meta property="og:site_name" content="Psychical Excursion" />`,
+    `    <meta property="og:title" content="${escapeHtml(title)}" />`,
+    `    <meta property="og:description" content="${escapeHtml(page.description)}" />`,
+    `    <meta property="og:url" content="${canonical}" />`,
+    `    <meta name="twitter:card" content="summary" />`,
+    `    <meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `    <meta name="twitter:description" content="${escapeHtml(page.description)}" />`,
+    `    <script type="application/ld+json">${jsonLd}</script>`,
+  ].join("\n");
+
+  let next = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);
+  next = next.replace(
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+    `<meta name="description" content="${escapeHtml(page.description)}" />`,
+  );
+  if (!next.includes('rel="canonical"')) {
+    next = next.replace("</title>", `</title>\n${seoTags}`);
+  } else {
+    next = next.replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${canonical}" />`);
+  }
+  const staticBody = buildStaticBody(page, index);
+  next = next.replace('<div id="app"></div>', `<div id="app">${staticBody}</div>`);
+  return next;
+}
+
 export function writeGuidebookSeoFiles(outDir) {
   const template = readFileSync(path.join(outDir, "index.html"), "utf8");
-  for (const page of pages) {
+  for (let i = 0; i < pages.length; i += 1) {
+    const page = pages[i];
     const dir = path.join(outDir, page.path.replace(/^\/|\/$/g, ""));
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, "index.html"), applyHead(template, page));
+    writeFileSync(path.join(dir, "index.html"), applyHeadAndBody(template, page, i));
   }
   writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml());
   writeFileSync(path.join(outDir, "robots.txt"), robotsTxt());
+  writeFileSync(path.join(outDir, "llms.txt"), llmsTxt());
 }
 
 const direct = process.argv[1] && path.basename(process.argv[1]) === "generate-guidebook-seo.mjs";
