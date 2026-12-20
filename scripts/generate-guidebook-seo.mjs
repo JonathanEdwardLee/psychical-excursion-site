@@ -8,14 +8,15 @@ const pages = catalog.pages;
 const contentDir = path.resolve(process.cwd(), "src", "content");
 
 export function sitemapXml() {
+  const lastmod = new Date().toISOString().slice(0, 10);
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`)
+    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n  </url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
 export function robotsTxt() {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
+  return `User-agent: *\nContent-Signal: ai-train=yes, search=yes, ai-input=yes\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
 
 export function llmsTxt() {
@@ -141,13 +142,33 @@ function buildJsonLd(page) {
   if (page.id === "landing") {
     return {
       "@context": "https://schema.org",
-      "@type": "Book",
-      name: "Psychical Excursion",
-      url: canonical,
-      description: page.description,
-      inLanguage: "en",
-      isAccessibleForFree: true,
-      publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+      "@graph": [
+        {
+          "@type": "Organization",
+          name: "Psychical Excursion",
+          url: canonical,
+          description: page.description,
+          sameAs: [
+            "https://hoopsnakedesigns.com/",
+            "https://github.com/JonathanEdwardLee",
+            "https://www.linkedin.com/in/thewordjonlee",
+          ],
+          contactPoint: {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: "projects@hoopsnakedesigns.com",
+          },
+        },
+        {
+          "@type": "Book",
+          name: "Psychical Excursion",
+          url: canonical,
+          description: page.description,
+          inLanguage: "en",
+          isAccessibleForFree: true,
+          publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+        },
+      ],
     };
   }
   if (page.id === "audiobook") {
