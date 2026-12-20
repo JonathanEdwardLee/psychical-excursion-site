@@ -1,4 +1,4 @@
 Psychical Excursion runtime artifact
 source_repository=JonathanEdwardLee/psychical-excursion-site
-source_sha=04ed3fd37fd538817a5ece13c5c742214017f981
+source_sha=a0b30b9e71c3b7526ea133d5dac958bbcd90ee49
 branch_after_publish=hostinger-deploy
