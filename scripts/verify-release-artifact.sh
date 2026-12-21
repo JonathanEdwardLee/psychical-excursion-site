@@ -10,6 +10,8 @@ required=(
   "SOURCE_SHA.txt"
   "sitemap.xml"
   "robots.txt"
+  "ads.txt"
+  "privacy/index.html"
   "audiobook/index.html"
   "api/audiobook/checkout.php"
   "api/audiobook/success.php"
@@ -140,8 +142,8 @@ if ! grep -q '/api/audiobook/' "$RELEASE/sw.js"; then
 fi
 
 sitemap_count="$(grep -c '<loc>' "$RELEASE/sitemap.xml" || true)"
-if [[ "$sitemap_count" != "25" ]]; then
-  echo "sitemap.xml must contain 25 canonical URLs, found ${sitemap_count}." >&2
+if [[ "$sitemap_count" != "26" ]]; then
+  echo "sitemap.xml must contain 26 canonical URLs, found ${sitemap_count}." >&2
   exit 1
 fi
 if grep -q '#' "$RELEASE/sitemap.xml"; then
