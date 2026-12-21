@@ -6,6 +6,8 @@ const releaseDir = path.join(process.cwd(), "release");
 
 const ga4MeasurementId = "G-297PE2TV2R";
 const allowedGa4TagSrc = `https://www.googletagmanager.com/gtag/js?id=${ga4MeasurementId}`;
+const adsenseClientId = "ca-pub-1233152868270743";
+const allowedAdsenseTagSrc = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`;
 
 const forbiddenNetwork = [
   "googleadservices.com",
@@ -23,8 +25,6 @@ const forbiddenNetwork = [
   "venmo.com",
   "buymeacoffee",
   "patreon.com",
-  "googlesyndication",
-  "adsense",
   "fbq(",
 ];
 
@@ -76,9 +76,13 @@ for (const file of textFiles) {
       failed = true;
     }
   }
+  if (text.includes("googlesyndication.com") && !text.includes(allowedAdsenseTagSrc) && rel.endsWith(".html")) {
+    console.error(`${rel} contains unauthorized AdSense tag (expected ${adsenseClientId}).`);
+    failed = true;
+  }
   if (text.includes("googletagmanager.com") || text.includes("google-analytics.com") || /\bG-[A-Z0-9]+\b/.test(text)) {
     const ids = [...text.matchAll(/\bG-[A-Z0-9]+\b/g)].map((m) => m[0]);
-    const hasAdsTag = /googleadservices|googlesyndication|\bGTM-/i.test(text);
+    const hasAdsTag = /googleadservices|\bGTM-/i.test(text);
     if (hasAdsTag || !text.includes(ga4MeasurementId) || ids.some((id) => id !== ga4MeasurementId)) {
       console.error(`${rel} contains analytics/tag hosts without the authorized Measurement ID ${ga4MeasurementId}.`);
       failed = true;
