@@ -8,9 +8,10 @@ const pages = catalog.pages;
 const contentDir = path.resolve(process.cwd(), "src", "content");
 
 export function sitemapXml() {
-  const urls = pages
-    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`)
-    .join("\n");
+  const urls = [
+    ...pages.map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`),
+    `  <url>\n    <loc>${origin}/privacy/</loc>\n    <changefreq>yearly</changefreq>\n  </url>`,
+  ].join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 
@@ -31,6 +32,7 @@ export function llmsTxt() {
     `- Home: ${origin}/`,
     `- Introduction: ${origin}/psychical-excursion/`,
     `- Audiobook: ${origin}/audiobook/`,
+    `- Privacy & Contact: ${origin}/privacy/`,
     `- Sitemap: ${origin}/sitemap.xml`,
     `- Built by: Hoopsnake Designs (https://hoopsnakedesigns.com/)`,
     "",
@@ -117,10 +119,10 @@ function buildStaticBody(page, index) {
     const toc = chapterPages
       .map((p) => `<li><a href="${p.path}">${escapeHtml(p.title)}</a> — ${escapeHtml(p.description)}</li>`)
       .join("\n");
-    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><p><a href="/audiobook/">Hear the free Chapter 1 audiobook sample</a></p><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><p><a href="/audiobook/">Hear the free Chapter 1 audiobook sample</a></p><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p><a href="/privacy/">About, Privacy &amp; Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
   }
   if (page.id === "audiobook") {
-    return `<main class="pex-static-prerender"><article><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><p>Listen to the free Chapter 1 audio sample or read the complete 23-chapter written guidebook free online.</p><p><a href="/psychical-excursion/">Start reading Chapter 1</a></p></article><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+    return `<main class="pex-static-prerender"><article><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><p>Listen to the free Chapter 1 audio sample or read the complete 23-chapter written guidebook free online.</p><p><a href="/psychical-excursion/">Start reading Chapter 1</a></p></article><footer><p><a href="/privacy/">About, Privacy &amp; Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
   }
   const md = sourceMarkdownForPage(page);
   const bodyHtml = md ? markdownToSemanticHtml(md) : `<h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p>`;
@@ -134,7 +136,7 @@ function buildStaticBody(page, index) {
   ]
     .filter(Boolean)
     .join(" · ");
-  return `<main class="pex-static-prerender"><article>${bodyHtml}</article><nav aria-label="Chapter navigation">${navLinks}</nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+  return `<main class="pex-static-prerender"><article>${bodyHtml}</article><nav aria-label="Chapter navigation">${navLinks}</nav><footer><p><a href="/privacy/">About, Privacy &amp; Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
 }
 
 function buildJsonLd(page) {
@@ -234,6 +236,57 @@ export function writeGuidebookSeoFiles(outDir) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(path.join(dir, "index.html"), applyHeadAndBody(template, page, i));
   }
+  const privacyHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About, Privacy &amp; Contact | Psychical Excursion</title>
+    <meta name="description" content="About Psychical Excursion, local-first journal privacy guarantees, Google Analytics and AdSense cookie disclosures, and contact information." />
+    <link rel="canonical" href="${origin}/privacy/" />
+    <meta name="robots" content="index,follow" />
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1233152868270743" crossorigin="anonymous"></script>
+    <style>
+      body { font-family: Georgia, "Times New Roman", serif; line-height: 1.7; max-width: 720px; margin: 2.5rem auto; padding: 0 1.25rem; color: #1f2421; background: #f7f5ef; }
+      a { color: #24533c; }
+      h1, h2 { font-family: system-ui, -apple-system, sans-serif; line-height: 1.3; }
+      header, footer { border-color: #d8d3c5; }
+      header { border-bottom: 1px solid #d8d3c5; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+      footer { border-top: 1px solid #d8d3c5; margin-top: 2.5rem; padding-top: 1rem; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <p><a href="/">← Back to Psychical Excursion</a> · <a href="/psychical-excursion/">Read Chapter 1</a> · <a href="/audiobook/">Audiobook</a></p>
+      <h1>About, Privacy &amp; Contact</h1>
+    </header>
+    <main>
+      <h2>About Psychical Excursion</h2>
+      <p>Psychical Excursion is a free, researched 23-chapter written guidebook and local-first practice tool covering dream recall, hypnagogia, lucid dreaming, meditation, and out-of-body experience research. The complete written guidebook is free to read online, with an optional full-length digital audiobook available for direct purchase.</p>
+
+      <h2>Local-First Journal Privacy</h2>
+      <p>Personal practice notes and dream journal entries created inside the Psychical Excursion web app are stored locally on your own device. Journal entries are never uploaded to our servers and are never shared with analytics or advertising providers.</p>
+
+      <h2>Google Analytics</h2>
+      <p>Public guidebook pages use Google Analytics to measure aggregate reading volume and improve the site. Learn how Google uses partner-site data at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener noreferrer">Google's partner-sites privacy page</a>.</p>
+
+      <h2>Google AdSense &amp; Advertising Cookies</h2>
+      <p>Public reading pages on Psychical Excursion may display manual Google AdSense banners to support hosting and publishing costs. Third-party vendors, including Google, use cookies to serve ads based on a visitor's prior visits to this site or other websites. You can opt out of personalized advertising at any time via <a href="https://adssettings.google.com/" rel="noopener noreferrer">Google Ads Settings</a>.</p>
+      <p>Advertising is strictly restricted to public reading pages and never appears inside private journal tools or the audiobook checkout flow.</p>
+
+      <h2>Contact</h2>
+      <p>For reader questions, audiobook support, or privacy inquiries, email <a href="mailto:projects@hoopsnakedesigns.com">projects@hoopsnakedesigns.com</a>. Psychical Excursion is published and maintained by <a href="https://hoopsnakedesigns.com/" rel="noopener noreferrer">Hoopsnake Designs</a>.</p>
+      <p><em>Last updated: December 21, 2026.</em></p>
+    </main>
+    <footer>
+      <p><a href="/">Home</a> · <a href="/psychical-excursion/">Guidebook</a> · <a href="/audiobook/">Audiobook</a> · Website by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a></p>
+    </footer>
+  </body>
+</html>
+`;
+  const privacyDir = path.join(outDir, "privacy");
+  mkdirSync(privacyDir, { recursive: true });
+  writeFileSync(path.join(privacyDir, "index.html"), privacyHtml);
   writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml());
   writeFileSync(path.join(outDir, "robots.txt"), robotsTxt());
   writeFileSync(path.join(outDir, "llms.txt"), llmsTxt());
