@@ -8,9 +8,8 @@ const pages = catalog.pages;
 const contentDir = path.resolve(process.cwd(), "src", "content");
 
 export function sitemapXml() {
-  const lastmod = new Date().toISOString().slice(0, 10);
   const urls = pages
-    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n  </url>`)
+    .map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -118,17 +117,18 @@ function buildStaticBody(page, index) {
     const toc = chapterPages
       .map((p) => `<li><a href="${p.path}">${escapeHtml(p.title)}</a> — ${escapeHtml(p.description)}</li>`)
       .join("\n");
-    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><p><a href="/audiobook/">Hear the free Chapter 1 audiobook sample</a></p><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
   }
   if (page.id === "audiobook") {
     return `<main class="pex-static-prerender"><article><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><p>Listen to the free Chapter 1 audio sample or read the complete 23-chapter written guidebook free online.</p><p><a href="/psychical-excursion/">Start reading Chapter 1</a></p></article><footer><p>Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
   }
   const md = sourceMarkdownForPage(page);
   const bodyHtml = md ? markdownToSemanticHtml(md) : `<h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p>`;
-  const prev = index > 0 ? pages[index - 1] : null;
+  const prev = index > 0 && chapterPages.includes(pages[index - 1]) ? pages[index - 1] : null;
   const next = index + 1 < pages.length ? pages[index + 1] : null;
   const navLinks = [
-    `<a href="/">Home</a>`,
+    `<a href="/">All chapters</a>`,
+    `<a href="/audiobook/">Free audio sample</a>`,
     prev ? `<a href="${prev.path}">Previous: ${escapeHtml(prev.title)}</a>` : "",
     next ? `<a href="${next.path}">Next: ${escapeHtml(next.title)}</a>` : "",
   ]
