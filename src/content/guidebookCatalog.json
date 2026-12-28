@@ -3,24 +3,24 @@
   "pages": [
     {
       "id": "landing",
-      "title": "A Free Researched Guidebook for Lucid Dreaming and Out-of-Body Practice",
+      "title": "Psychical Excursion — Free 23-Chapter Lucid Dreaming & OBE Practice Guide",
       "path": "/",
       "legacyHashes": ["#/", "#"],
-      "description": "A free researched guidebook for dream recall, attention, lucid dreaming, and out-of-body practice. Public pages use aggregate analytics. Journal entries stay on this device."
+      "description": "Read all 23 chapters of Psychical Excursion free online—a researched guide to dream recall, lucid dreaming, meditation, and out-of-body practice—or listen to the $11.11 narrated audiobook."
     },
     {
       "id": "audiobook",
-      "title": "First Edition Audiobook — Psychical Excursion",
+      "title": "Psychical Excursion Audiobook ($11.11) — Free Audio Sample & Complete Download",
       "path": "/audiobook/",
       "legacyHashes": [],
-      "description": "First-edition AI-narrated audiobook: free Chapter 1 sample and 23-chapter listening edition of Psychical Excursion."
+      "description": "Listen to the free opening audio sample of Psychical Excursion and download the complete 23-chapter first-edition narrated audiobook ($11.11 direct download)."
     },
     {
       "id": "home",
       "title": "Psychical Excursion: Lucid Dreaming, Meditation, Visualization & OBE Research",
       "path": "/psychical-excursion/",
       "legacyHashes": [],
-      "description": "A free researched practice guide for lucid dreaming, meditation, visualization, and out-of-body experience. Public pages use aggregate analytics. Journal entries stay on this device."
+      "description": "Start reading Psychical Excursion: a free 23-chapter researched guide to dream recall, lucid dreaming, body-scan meditation, visualization, and out-of-body practice."
     },
     {
       "id": "chapter01",
