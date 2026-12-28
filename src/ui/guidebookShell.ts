@@ -55,6 +55,7 @@ export function renderGuidebookChrome(
       renderSkyWidget(),
       el("span", { class: "guidebook-tools-rule", "aria-hidden": "true" }),
       themeBtn,
+      siteHamburgerMenu(),
     ]),
   ]);
   const live = el("div", { id: "live-status", class: "visually-hidden", "aria-live": "polite" });
@@ -108,4 +109,75 @@ function themeSwitch(): HTMLButtonElement {
     button.setAttribute("aria-checked", nowDark ? "true" : "false");
   });
   return button;
+}
+
+function siteHamburgerMenu(): HTMLElement {
+  const wrap = el("div", { class: "site-menu-wrap" });
+  const btn = el("button", {
+    type: "button",
+    id: "site-menu-toggle",
+    class: "site-menu-btn",
+    "aria-label": "Site navigation",
+    "aria-expanded": "false",
+    "aria-controls": "site-menu-drawer",
+  }, [
+    el("span", { class: "site-menu-bars", "aria-hidden": "true" }, [
+      el("span"),
+      el("span"),
+      el("span"),
+    ]),
+  ]);
+
+  const drawer = el("nav", {
+    id: "site-menu-drawer",
+    class: "site-menu-drawer",
+    "aria-label": "Site menu",
+    hidden: "hidden",
+  }, [
+    el("a", { href: "/psychical-excursion/", class: "site-menu-link" }, [
+      el("strong", {}, ["The Guidebook"]),
+      el("small", {}, ["Read all 23 chapters free"]),
+    ]),
+    el("a", { href: "/field-notes/", class: "site-menu-link" }, [
+      el("strong", {}, ["Field Notes"]),
+      el("small", {}, ["Investigative essays & self-tests"]),
+    ]),
+    el("a", { href: "/mysteries/", class: "site-menu-link site-menu-noir" }, [
+      el("strong", {}, ["Psychical Noir Mysteries"]),
+      el("small", {}, ["Animated crime-noir case files · Coming soon"]),
+    ]),
+    el("a", { href: "/audiobook/", class: "site-menu-link" }, [
+      el("strong", {}, ["Audiobook ($11.11)"]),
+      el("small", {}, ["Free 14-min Chapter 1 sample"]),
+    ]),
+    el("a", { href: "/privacy/", class: "site-menu-link" }, [
+      el("strong", {}, ["About, Privacy & Contact"]),
+      el("small", {}, ["Local-first journal & studio notes"]),
+    ]),
+  ]);
+
+  const setOpen = (open: boolean) => {
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      drawer.removeAttribute("hidden");
+    } else {
+      drawer.setAttribute("hidden", "hidden");
+    }
+  };
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    setOpen(btn.getAttribute("aria-expanded") !== "true");
+  });
+
+  document.addEventListener("click", (ev) => {
+    if (!wrap.contains(ev.target as Node)) setOpen(false);
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") setOpen(false);
+  });
+
+  wrap.append(btn, drawer);
+  return wrap;
 }
