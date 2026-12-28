@@ -66,7 +66,12 @@ export function renderGuidebookChrome(
   });
   const footer = el("footer", { class: "site-footer guidebook-footer" }, [
     el("p", { class: "attribution" }, [
-      text("Website by "),
+      el("a", { href: "/field-notes/" }, ["Field Notes"]),
+      text(" · "),
+      el("a", { href: "/audiobook/" }, ["Audiobook"]),
+      text(" · "),
+      el("a", { href: "/privacy/" }, ["About, Privacy & Contact"]),
+      text(" · Website by "),
       el("a", { href: "https://hoopsnakedesigns.com/", rel: "noreferrer" }, ["Hoopsnake Designs"]),
     ]),
   ]);

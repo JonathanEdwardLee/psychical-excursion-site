@@ -42,6 +42,22 @@ export function renderGuidebookLanding(main: HTMLElement): void {
         ]),
       ]),
     ]),
+    el("section", { class: "guidebook-landing-audiobook", "aria-labelledby": "landing-field-notes-heading" }, [
+      el("h2", { id: "landing-field-notes-heading", class: "guidebook-landing-audiobook-title" }, ["Field Notes"]),
+      el("p", { class: "guidebook-landing-audiobook-copy" }, [
+        "Investigative, skeptical-but-open essays on the CIA Gateway Process, lucid-dream vibrations, and blind remote viewing protocols.",
+      ]),
+      el("p", { class: "guidebook-landing-audiobook-cta" }, [
+        el("a", {
+          href: "/field-notes/",
+          class: "guidebook-next-link",
+          id: "landing-field-notes-link",
+        }, [
+          "Read Field Notes",
+          el("span", { class: "guidebook-next-arrow", "aria-hidden": "true" }, [" →"]),
+        ]),
+      ]),
+    ]),
     el("p", { class: "guidebook-landing-synopsis" }, [LANDING_SYNOPSIS]),
   ]);
   main.append(article);

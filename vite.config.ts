@@ -10,6 +10,7 @@ function listFiles(dir: string, prefix = ""): string[] {
   for (const entry of entries) {
     if (entry.name === "sw.js") continue;
     if (entry.name.endsWith(".map")) continue;
+    if (entry.name.endsWith(".mp3")) continue;
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
       files.push(...listFiles(join(dir, entry.name), rel));

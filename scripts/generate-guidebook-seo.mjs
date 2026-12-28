@@ -2,15 +2,19 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import catalog from "../src/content/guidebookCatalog.json" with { type: "json" };
+import { FIELD_NOTES } from "../src/content/fieldNotes.mjs";
 
 const origin = catalog.origin;
 const pages = catalog.pages;
 const contentDir = path.resolve(process.cwd(), "src", "content");
+const LASTMOD = "2026-12-28";
 
 export function sitemapXml() {
   const urls = [
-    ...pages.map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <changefreq>monthly</changefreq>\n  </url>`),
-    `  <url>\n    <loc>${origin}/privacy/</loc>\n    <changefreq>yearly</changefreq>\n  </url>`,
+    ...pages.map((page) => `  <url>\n    <loc>${origin}${page.path}</loc>\n    <lastmod>${LASTMOD}</lastmod>\n    <changefreq>monthly</changefreq>\n  </url>`),
+    `  <url>\n    <loc>${origin}/field-notes/</loc>\n    <lastmod>${LASTMOD}</lastmod>\n    <changefreq>weekly</changefreq>\n  </url>`,
+    ...FIELD_NOTES.map((note) => `  <url>\n    <loc>${origin}${note.path}</loc>\n    <lastmod>${note.published}</lastmod>\n    <changefreq>monthly</changefreq>\n  </url>`),
+    `  <url>\n    <loc>${origin}/privacy/</loc>\n    <lastmod>${LASTMOD}</lastmod>\n    <changefreq>yearly</changefreq>\n  </url>`,
   ].join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
@@ -24,17 +28,22 @@ export function llmsTxt() {
     .filter((p) => p.id === "home" || p.id.startsWith("chapter"))
     .map((p) => `- [${p.title}](${origin}${p.path}): ${p.description}`)
     .join("\n");
+  const fieldNoteLines = FIELD_NOTES.map((n) => `- [${n.title}](${origin}${n.path}): ${n.description}`).join("\n");
   return [
     "# Psychical Excursion",
     "",
-    "> A free, researched 23-chapter guidebook and local-first practice tool for dream recall, lucid dreaming, hypnagogia, meditation, and out-of-body experience research.",
+    "> A free, researched 23-chapter guidebook, investigative Field Notes journal, and local-first practice tool for dream recall, lucid dreaming, hypnagogia, meditation, and out-of-body experience research.",
     "",
-    `- Home: ${origin}/`,
-    `- Introduction: ${origin}/psychical-excursion/`,
-    `- Audiobook: ${origin}/audiobook/`,
-    `- Privacy & Contact: ${origin}/privacy/`,
-    `- Sitemap: ${origin}/sitemap.xml`,
-    `- Built by: Hoopsnake Designs (https://hoopsnakedesigns.com/)`,
+    `- [Home](${origin}/)`,
+    `- [Introduction (Chapter 1)](${origin}/psychical-excursion/)`,
+    `- [Field Notes (Investigative Essays)](${origin}/field-notes/)`,
+    `- [Narrated Audiobook ($11.11 + Free Chapter 1 Sample)](${origin}/audiobook/)`,
+    `- [About, Privacy & Contact](${origin}/privacy/)`,
+    `- [Sitemap](${origin}/sitemap.xml)`,
+    `- Built by: [Hoopsnake Designs](https://hoopsnakedesigns.com/)`,
+    "",
+    "## Field Notes",
+    fieldNoteLines,
     "",
     "## Chapters",
     chapterLines,
@@ -119,7 +128,10 @@ function buildStaticBody(page, index) {
     const toc = chapterPages
       .map((p) => `<li><a href="${p.path}">${escapeHtml(p.title)}</a> — ${escapeHtml(p.description)}</li>`)
       .join("\n");
-    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><p><a href="/audiobook/">Hear the free Chapter 1 audiobook sample</a></p><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p><a href="/privacy/">About, Privacy &amp; Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
+    const noteLinks = FIELD_NOTES.map(
+      (n) => `<li><a href="${n.path}">${escapeHtml(n.shortTitle)}</a> — ${escapeHtml(n.description)}</li>`,
+    ).join("\n");
+    return `<main class="pex-static-prerender"><header><h1>Psychical Excursion</h1><p>${escapeHtml(page.description)}</p></header><p><a href="/audiobook/">Hear the free Chapter 1 audiobook sample</a> · <a href="/field-notes/">Read investigative Field Notes</a></p><section aria-label="Field Notes"><h2>Investigative Field Notes</h2><ul>${noteLinks}</ul></section><nav aria-label="Guidebook chapters"><h2>Complete 23-Chapter Guidebook</h2><ol>${toc}</ol></nav><footer><p><a href="/privacy/#about">About</a> · <a href="/privacy/">Privacy</a> · <a href="/privacy/#contact">Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
   }
   if (page.id === "audiobook") {
     return `<main class="pex-static-prerender"><article><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><p>Listen to the free Chapter 1 audio sample or read the complete 23-chapter written guidebook free online.</p><p><a href="/psychical-excursion/">Start reading Chapter 1</a></p></article><footer><p><a href="/privacy/">About, Privacy &amp; Contact</a> · Website design &amp; engineering by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a>.</p></footer></main>`;
@@ -150,6 +162,12 @@ function buildJsonLd(page) {
           name: "Psychical Excursion",
           url: canonical,
           description: page.description,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Mountain Home",
+            addressRegion: "AR",
+            addressCountry: "US",
+          },
           sameAs: [
             "https://hoopsnakedesigns.com/",
             "https://github.com/JonathanEdwardLee",
@@ -169,6 +187,18 @@ function buildJsonLd(page) {
           inLanguage: "en",
           isAccessibleForFree: true,
           publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+        },
+        {
+          "@type": "WebSite",
+          name: "Psychical Excursion",
+          url: canonical,
+          description: page.description,
+        },
+        {
+          "@type": "Blog",
+          name: "Psychical Excursion Field Notes",
+          url: `${origin}/field-notes/`,
+          description: "Investigative, skeptical-but-open essays on consciousness research, lucid dreaming, the Gateway Process, and remote viewing.",
         },
       ],
     };
@@ -287,6 +317,238 @@ export function writeGuidebookSeoFiles(outDir) {
   const privacyDir = path.join(outDir, "privacy");
   mkdirSync(privacyDir, { recursive: true });
   writeFileSync(path.join(privacyDir, "index.html"), privacyHtml);
+
+  const editorialCss = `
+      :root { --paper: #f7f5ef; --card: #ffffff; --ink: #1f2421; --muted: #4b5550; --accent: #24533c; --accent-soft: #e9f0ec; --rule: #d8d3c5; }
+      * { box-sizing: border-box; }
+      body { font-family: Georgia, "Times New Roman", serif; line-height: 1.72; max-width: 780px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; color: var(--ink); background: var(--paper); }
+      a { color: var(--accent); text-underline-offset: 3px; }
+      a:hover { color: #163626; }
+      h1, h2, h3, .eyebrow, .meta, .nav-bar, .cta-btn { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      h1 { font-size: clamp(1.85rem, 4.5vw, 2.55rem); line-height: 1.18; letter-spacing: -0.02em; margin: 0.4rem 0 0.75rem; }
+      h2 { font-size: clamp(1.25rem, 3vw, 1.55rem); line-height: 1.28; margin: 2.1rem 0 0.65rem; }
+      .nav-bar { display: flex; flex-wrap: wrap; gap: 0.9rem; font-size: 0.9rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); margin-bottom: 2rem; }
+      .nav-bar a { text-decoration: none; font-weight: 600; }
+      .eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.76rem; font-weight: 700; color: var(--accent); margin: 0; }
+      .meta { color: var(--muted); font-size: 0.88rem; margin: 0 0 1.4rem; }
+      .lead { font-size: 1.14rem; color: #2b332f; border-left: 3px solid var(--accent); padding-left: 1rem; margin: 1.25rem 0 1.75rem; }
+      .card-list { display: grid; gap: 1.25rem; margin: 1.5rem 0 2.25rem; }
+      .note-card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 1.35rem 1.4rem; }
+      .note-card h2 { margin: 0.35rem 0 0.5rem; font-size: 1.32rem; }
+      .note-card h2 a { text-decoration: none; color: var(--ink); }
+      .note-card h2 a:hover { color: var(--accent); }
+      .callout { background: var(--accent-soft); border: 1px solid #c3d5cb; border-radius: 10px; padding: 1.35rem 1.4rem; margin: 2.25rem 0; }
+      .callout h2 { margin-top: 0; font-size: 1.2rem; }
+      .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+      .cta-btn { display: inline-block; padding: 0.68rem 1.15rem; border-radius: 6px; background: var(--accent); color: #fff; text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+      .cta-btn:hover { background: #193c2b; color: #fff; }
+      .cta-btn.secondary { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+      .faq-item { border-top: 1px solid var(--rule); padding: 1rem 0; }
+      .faq-item h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+      .related-list { padding-left: 1.2rem; }
+      .related-list li { margin: 0.45rem 0; }
+      footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding-top: 1.2rem; font-size: 0.9rem; color: var(--muted); }
+  `;
+
+  const ga4Snippet = `<script async src="https://www.googletagmanager.com/gtag/js?id=G-297PE2TV2R"></script>
+    <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-297PE2TV2R");</script>`;
+
+  const adsenseSnippet = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1233152868270743" crossorigin="anonymous"></script>`;
+
+  const fieldNotesIndexLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Blog",
+        name: "Psychical Excursion Field Notes",
+        url: `${origin}/field-notes/`,
+        description: "Investigative, skeptical-but-open essays on the Gateway Process, lucid dreaming vibrations, out-of-body experiences, and remote viewing protocols.",
+        publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Psychical Excursion", item: `${origin}/` },
+          { "@type": "ListItem", position: 2, name: "Field Notes", item: `${origin}/field-notes/` },
+        ],
+      },
+    ],
+  }).replaceAll("</", "<\\/");
+
+  const fieldNotesIndexHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Field Notes — Investigative Consciousness &amp; Dream Research | Psychical Excursion</title>
+    <meta name="description" content="Skeptical, fact-finding, open-minded essays examining the CIA Gateway Process, lucid dreaming vibrations, out-of-body reports, and blind remote viewing protocols." />
+    <link rel="canonical" href="${origin}/field-notes/" />
+    <meta name="robots" content="index,follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Psychical Excursion" />
+    <meta property="og:title" content="Field Notes | Psychical Excursion" />
+    <meta property="og:description" content="Questioning, fact-finding, open-minded essays on the Gateway Process, lucid dreaming, OBEs, and perception experiments." />
+    <meta property="og:url" content="${origin}/field-notes/" />
+    <script type="application/ld+json">${fieldNotesIndexLd}</script>
+    ${ga4Snippet}
+    ${adsenseSnippet}
+    <style>${editorialCss}</style>
+  </head>
+  <body>
+    <header>
+      <nav class="nav-bar" aria-label="Primary">
+        <a href="/">← Psychical Excursion</a>
+        <a href="/psychical-excursion/">Read Free Guidebook</a>
+        <a href="/audiobook/">Audiobook ($11.11)</a>
+        <a href="/privacy/">About &amp; Privacy</a>
+      </nav>
+      <p class="eyebrow">FIELD NOTES // QUESTIONING &amp; FACT-FINDING</p>
+      <h1>Investigative Field Notes</h1>
+      <p class="lead">Open-minded inquiry without the hype. Each note separates primary documents and sleep/neuroscience evidence from internet folklore—and gives you a fair, grounded experiment you can test yourself.</p>
+    </header>
+    <main>
+      <section class="card-list" aria-label="Published Field Notes">
+        ${FIELD_NOTES.map(
+          (note) => `<article class="note-card">
+          <p class="eyebrow">${escapeHtml(note.category)}</p>
+          <h2><a href="${note.path}">${escapeHtml(note.title)}</a></h2>
+          <p class="meta">${escapeHtml(note.published)} · ${escapeHtml(note.readingTime)}</p>
+          <p>${escapeHtml(note.description)}</p>
+          <p><a href="${note.path}">Read full Field Note →</a></p>
+        </article>`,
+        ).join("\n")}
+      </section>
+      <section class="callout">
+        <h2>Go deeper with the complete 23-chapter guidebook</h2>
+        <p>Read all 23 chapters free online, or listen to the free Chapter 1 narrated sample of the First Edition Audiobook ($11.11).</p>
+        <div class="cta-row">
+          <a class="cta-btn" href="/audiobook/">Listen to Chapter 1 sample</a>
+          <a class="cta-btn secondary" href="/psychical-excursion/">Start reading Chapter 1 free</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p><a href="/">Home</a> · <a href="/psychical-excursion/">Guidebook</a> · <a href="/audiobook/">Audiobook</a> · <a href="/privacy/">About, Privacy &amp; Contact</a> · Website by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a></p>
+    </footer>
+  </body>
+</html>
+`;
+
+  const fieldNotesDir = path.join(outDir, "field-notes");
+  mkdirSync(fieldNotesDir, { recursive: true });
+  writeFileSync(path.join(fieldNotesDir, "index.html"), fieldNotesIndexHtml);
+
+  for (const note of FIELD_NOTES) {
+    const noteUrl = `${origin}${note.path}`;
+    const noteLd = JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Article",
+          headline: note.title,
+          description: note.description,
+          datePublished: note.published,
+          dateModified: note.published,
+          mainEntityOfPage: noteUrl,
+          author: { "@type": "Person", name: "Jonathan Edward Lee" },
+          publisher: { "@type": "Organization", name: "Hoopsnake Designs", url: "https://hoopsnakedesigns.com/" },
+          isPartOf: { "@type": "Blog", name: "Psychical Excursion Field Notes", url: `${origin}/field-notes/` },
+          inLanguage: "en",
+        },
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Psychical Excursion", item: `${origin}/` },
+            { "@type": "ListItem", position: 2, name: "Field Notes", item: `${origin}/field-notes/` },
+            { "@type": "ListItem", position: 3, name: note.shortTitle, item: noteUrl },
+          ],
+        },
+        {
+          "@type": "FAQPage",
+          mainEntity: note.faq.map((item) => ({
+            "@type": "Question",
+            name: item.q,
+            acceptedAnswer: { "@type": "Answer", text: item.a },
+          })),
+        },
+      ],
+    }).replaceAll("</", "<\\/");
+
+    const noteHtml = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(note.shortTitle)} | Psychical Excursion Field Notes</title>
+    <meta name="description" content="${escapeHtml(note.description)}" />
+    <link rel="canonical" href="${noteUrl}" />
+    <meta name="robots" content="index,follow" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Psychical Excursion" />
+    <meta property="og:title" content="${escapeHtml(note.title)}" />
+    <meta property="og:description" content="${escapeHtml(note.description)}" />
+    <meta property="og:url" content="${noteUrl}" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="${escapeHtml(note.title)}" />
+    <meta name="twitter:description" content="${escapeHtml(note.description)}" />
+    <script type="application/ld+json">${noteLd}</script>
+    ${ga4Snippet}
+    ${adsenseSnippet}
+    <style>${editorialCss}</style>
+  </head>
+  <body>
+    <header>
+      <nav class="nav-bar" aria-label="Primary">
+        <a href="/field-notes/">← All Field Notes</a>
+        <a href="/">Home</a>
+        <a href="/psychical-excursion/">Free 23-Chapter Guidebook</a>
+        <a href="/audiobook/">Audiobook ($11.11)</a>
+      </nav>
+      <p class="eyebrow">${escapeHtml(note.category)}</p>
+      <h1>${escapeHtml(note.title)}</h1>
+      <p class="meta">Published ${escapeHtml(note.published)} · ${escapeHtml(note.readingTime)} · Psychical Excursion Field Notes</p>
+      <p class="lead">${escapeHtml(note.lead)}</p>
+    </header>
+    <main>
+      <article>
+        ${note.sections
+          .map(
+            (sec) => `<h2>${escapeHtml(sec.heading)}</h2>\n${sec.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n")}`,
+          )
+          .join("\n")}
+        <section aria-label="Frequently Asked Questions">
+          <h2>Quick Questions &amp; Straight Answers</h2>
+          ${note.faq
+            .map((item) => `<div class="faq-item"><h3>${escapeHtml(item.q)}</h3><p>${escapeHtml(item.a)}</p></div>`)
+            .join("\n")}
+        </section>
+      </article>
+      <section aria-label="Related Guidebook Chapters">
+        <h2>Related Free Chapters in Psychical Excursion</h2>
+        <ul class="related-list">
+          ${note.relatedChapters.map((ch) => `<li><a href="${ch.href}">${escapeHtml(ch.label)}</a></li>`).join("\n")}
+        </ul>
+      </section>
+      <section class="callout">
+        <h2>Prefer to listen? Hear Chapter 1 free.</h2>
+        <p>Psychical Excursion is a complete 23-chapter researched guide to dream recall, lucid dreaming, hypnagogia, and out-of-body practice—free to read online, or available as a narrated First Edition Audiobook ($11.11).</p>
+        <div class="cta-row">
+          <a class="cta-btn" href="/audiobook/">Play free Chapter 1 audio sample</a>
+          <a class="cta-btn secondary" href="/field-notes/">Browse all Field Notes</a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p><a href="/">Home</a> · <a href="/field-notes/">Field Notes</a> · <a href="/psychical-excursion/">Guidebook</a> · <a href="/audiobook/">Audiobook</a> · <a href="/privacy/">About, Privacy &amp; Contact</a> · Website by <a href="https://hoopsnakedesigns.com/">Hoopsnake Designs</a></p>
+    </footer>
+  </body>
+</html>
+`;
+    const noteDir = path.join(fieldNotesDir, note.slug);
+    mkdirSync(noteDir, { recursive: true });
+    writeFileSync(path.join(noteDir, "index.html"), noteHtml);
+  }
+
   writeFileSync(path.join(outDir, "sitemap.xml"), sitemapXml());
   writeFileSync(path.join(outDir, "robots.txt"), robotsTxt());
   writeFileSync(path.join(outDir, "llms.txt"), llmsTxt());

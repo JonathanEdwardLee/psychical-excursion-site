@@ -12,7 +12,12 @@ required=(
   "robots.txt"
   "ads.txt"
   "privacy/index.html"
+  "field-notes/index.html"
+  "field-notes/gateway-process-cia-report-facts-vs-myth/index.html"
+  "field-notes/lucid-dreaming-vs-astral-projection-vibrations/index.html"
+  "field-notes/controlled-remote-viewing-blind-target-protocol/index.html"
   "audiobook/index.html"
+  "audiobook/sample/chapter-01.mp3"
   "api/audiobook/checkout.php"
   "api/audiobook/success.php"
   "api/audiobook/download.php"
@@ -142,8 +147,8 @@ if ! grep -q '/api/audiobook/' "$RELEASE/sw.js"; then
 fi
 
 sitemap_count="$(grep -c '<loc>' "$RELEASE/sitemap.xml" || true)"
-if [[ "$sitemap_count" != "26" ]]; then
-  echo "sitemap.xml must contain 26 canonical URLs, found ${sitemap_count}." >&2
+if [[ "$sitemap_count" != "30" ]]; then
+  echo "sitemap.xml must contain 30 canonical URLs, found ${sitemap_count}." >&2
   exit 1
 fi
 if grep -q '#' "$RELEASE/sitemap.xml"; then
