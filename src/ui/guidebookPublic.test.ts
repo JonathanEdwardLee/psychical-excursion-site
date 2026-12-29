@@ -138,7 +138,9 @@ describe("guidebook public surface (PEX-GUIDEBOOK-HOME-014)", () => {
     expect(audio?.hasAttribute("autoplay")).toBe(false);
     expect((audio as HTMLAudioElement | null)?.src).toMatch(/chapter-01\.mp3$/);
     const checkout = root.querySelector("#audiobook-checkout") as HTMLAnchorElement;
-    expect(checkout?.getAttribute("href")).toBe("/api/audiobook/checkout.php");
+    expect(checkout?.getAttribute("href")).toBe(
+      "https://psychical-excursion-shop.fourthwall.com/products/psychical-excursion-first-edition-audiobook",
+    );
     expectPublicHeader(root);
     expect(root.querySelector(".guidebook-chapter-nav")).toBeNull();
   });
