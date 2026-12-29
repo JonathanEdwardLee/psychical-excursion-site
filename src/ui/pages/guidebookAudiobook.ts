@@ -52,6 +52,8 @@ export function renderGuidebookAudiobook(main: HTMLElement): void {
     href: AUDIOBOOK_CHECKOUT_PATH,
     class: "audiobook-buy-button guidebook-next-link",
     id: "audiobook-checkout",
+    target: "_blank",
+    rel: "noopener noreferrer",
   }, [
     `Buy for ${formatPrice()}`,
     el("span", { class: "guidebook-next-arrow", "aria-hidden": "true" }, [" →"]),

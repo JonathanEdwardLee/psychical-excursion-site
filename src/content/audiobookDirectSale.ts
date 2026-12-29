@@ -14,8 +14,9 @@ export const AUDIOBOOK_PATH = "/audiobook/";
 
 export const AUDIOBOOK_SAMPLE_MP3_PATH = "/audiobook/sample/chapter-01.mp3";
 
-/** Same-origin checkout entry; server creates Stripe Checkout Session and redirects. */
-export const AUDIOBOOK_CHECKOUT_PATH = "/api/audiobook/checkout.php";
+/** Public Fourthwall digital storefront checkout URL for the $11.11 First Edition Audiobook. */
+export const AUDIOBOOK_CHECKOUT_PATH =
+  "https://psychical-excursion-shop.fourthwall.com/products/psychical-excursion-first-edition-audiobook";
 
 export const AUDIOBOOK_AI_NARRATION_LABEL =
   "First-edition audiobook narrated with AI — a note from Jonathan below.";
@@ -33,9 +34,9 @@ export const AUDIOBOOK_FOUNDER_NOTE_PARAGRAPHS: readonly string[] = [
 ];
 
 export const AUDIOBOOK_BUYER_SUPPORT_LINES: readonly string[] = [
-  "Digital audiobook download (ZIP with 24 MP3 tracks: opening intro and Chapters 01–23).",
-  "After successful payment, your download link appears on the confirmation page.",
-  "Download links are valid for 48 hours. Save the ZIP and keep your Stripe payment receipt.",
+  "Digital audiobook download (ZIP with 27 MP3 tracks: opening credits, Chapters 01–23, author note, and closing credits).",
+  "Checkout and instant digital delivery are fulfilled securely through the official Psychical Excursion Fourthwall shop.",
+  "After purchase, your download link appears immediately and is emailed to you automatically. Save the ZIP to your device.",
   "Delivery help: email support@psychicalexcursion.com with your receipt if the link expires or the file will not open.",
   "Refunds: if the ZIP is corrupt or cannot be downloaded after you contact us, we will replace the file or refund the purchase. AI narration preference is not grounds for a refund after you have heard the free Chapter 1 sample.",
 ];

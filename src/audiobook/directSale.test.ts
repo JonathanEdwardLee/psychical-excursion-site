@@ -40,9 +40,10 @@ describe("PEX-DIRECT-SALE-001 implementation guards", () => {
     expect(AUDIOBOOK_PRICE_CENTS).toBe(1111);
   });
 
-  it("uses same-origin checkout without Stripe.js in the storefront", () => {
-    expect(AUDIOBOOK_CHECKOUT_PATH).toBe("/api/audiobook/checkout.php");
-    expect(AUDIOBOOK_CHECKOUT_PATH).not.toMatch(/^https?:\/\//);
+  it("uses the official Fourthwall storefront checkout URL without Stripe.js in the storefront", () => {
+    expect(AUDIOBOOK_CHECKOUT_PATH).toBe(
+      "https://psychical-excursion-shop.fourthwall.com/products/psychical-excursion-first-edition-audiobook",
+    );
   });
 
   it("scans storefront TypeScript source for forbidden Stripe secret exposure", () => {
@@ -118,7 +119,7 @@ describe("PEX-DIRECT-SALE-001 implementation guards", () => {
   it("publishes founder-approved delivery, support, and refund copy", () => {
     const joined = AUDIOBOOK_BUYER_SUPPORT_LINES.join(" ");
     expect(joined).toMatch(/support@psychicalexcursion\.com/);
-    expect(joined).toMatch(/48 hours/);
+    expect(joined).toMatch(/Fourthwall/);
     expect(joined).toMatch(/Chapter 1 sample/);
     const successPhp = readDeployPhp("success.php");
     expect(successPhp).toMatch(/support@psychicalexcursion\.com/);
